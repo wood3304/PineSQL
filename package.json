@@ -1,0 +1,84 @@
+{
+  "name": "pinesql",
+  "productName": "PineSQL",
+  "version": "1.0.0",
+  "description": "PineSQL - 简洁、现代的 Windows MySQL 桌面连接工具",
+  "main": "src/main/main.js",
+  "author": "PineSQL",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test test/*.test.js",
+    "pack": "npm run build && electron-builder --win nsis --x64 --config.electronDist=node_modules/electron/dist --config.win.signExecutable=false",
+    "pack:dir": "npm run build && electron-builder --win dir --x64 --config.electronDist=node_modules/electron/dist --config.win.signExecutable=false"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "mysql2": "^3.14.1"
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "^6.18.6",
+    "@codemirror/commands": "^6.8.1",
+    "@codemirror/lang-sql": "^6.9.0",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/search": "^6.5.10",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.5",
+    "@lezer/highlight": "^1.2.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.25.0",
+    "playwright-core": "^1.52.0",
+    "sql-formatter": "^15.6.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "lucide-react": "^1.96.0"
+  },
+  "build": {
+    "appId": "com.pinesql.app",
+    "productName": "PineSQL",
+    "copyright": "Copyright © 2026 PineSQL",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/main/**/*",
+      "src/preload/**/*",
+      "src/shared/**/*",
+      "src/renderer/index.html",
+      "src/renderer/theme-init.js",
+      "src/renderer/styles/**/*",
+      "src/renderer/dist/app.js",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "PineSQL-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PineSQL",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
