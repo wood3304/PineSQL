@@ -2,6 +2,8 @@
 
 简洁、专注的 Windows 桌面 MySQL 连接工具。基于 **Electron + React + mysql2**，直连本机或远程 MySQL 服务器，界面清爽，启动即用。
 
+> 本仓库只包含源码，不提供预编译的安装包。请按「[获取与运行](#获取与运行)」从源码启动，或按「[打包成 Windows 程序](#打包成-windows-程序)」自行生成 exe / 安装包。
+
 ![首页](docs/screenshots/welcome.png)
 
 ## 功能特性
@@ -46,16 +48,24 @@
 | --- | --- |
 | ![结构](docs/screenshots/structure.png) | ![导出](docs/screenshots/export.png) |
 
-## 直接使用
+## 获取与运行
 
-`release/` 目录下是已经构建好的 Windows（x64）产物：
+本仓库托管的是 **源码**，不包含打包好的安装包或可执行文件，需要先安装依赖再运行，或按下一节自行打包。
 
-| 文件 | 说明 |
-| --- | --- |
-| `release/PineSQL-Setup-1.0.0.exe` | NSIS 安装包（约 127 MB）：可选择安装目录，自动创建桌面与开始菜单快捷方式，卸载时保留个人数据 |
-| `release/win-unpacked/PineSQL.exe` | 免安装版，双击即可运行（整个 `win-unpacked` 目录可拷贝到任意位置） |
+环境要求：Windows 10 / 11 x64、Node.js 20+（开发时使用 Node 22）、npm。
 
-> 安装包未做代码签名，首次运行 Windows SmartScreen 可能提示「已保护你的电脑」，点击「更多信息 → 仍要运行」即可。
+```bash
+git clone https://github.com/wood3304/PineSQL.git
+cd PineSQL
+
+npm install
+
+# 如果 npm install 没有下载 Electron 二进制，可手动安装（国内可配合镜像）：
+#   set ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
+#   node node_modules/electron/install.js
+
+npm start          # 构建渲染层并启动应用
+```
 
 ### 三步开始
 
@@ -73,32 +83,38 @@
 | `Ctrl + Space` | 触发 SQL 自动补全 |
 | `Esc` | 关闭弹窗、右键菜单或导出菜单 |
 
-## 开发
+## 打包成 Windows 程序
 
-环境要求：Windows 10/11 x64、Node.js 20+（开发时使用 Node 22）、npm。
+需要分发给其他人使用时，用 electron-builder 打包，产物输出到 `release/`（该目录已在 `.gitignore` 中忽略，不会提交到仓库）：
 
 ```bash
-npm install
-
-# 如果 npm install 没有下载 Electron 二进制，可手动安装（国内可配合镜像）：
-#   set ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/
-#   node node_modules/electron/install.js
-
-npm run dev       # 开发模式：esbuild 监听 + 启动 Electron
-npm start         # 生产构建渲染层并启动应用
-npm test          # 运行核心测试（SQL 切分、存储、导出、错误归一化、MySQL 集成）
-npm run pack:dir  # 生成免安装目录 release/win-unpacked/
-npm run pack      # 生成 NSIS 安装包 release/PineSQL-Setup-1.0.0.exe
+npm run pack:dir   # 生成免安装目录 release/win-unpacked/
+npm run pack       # 生成 NSIS 安装包 release/PineSQL-Setup-1.0.0.exe
 ```
 
-- `npm test` 中的 MySQL 集成用例默认连接 `127.0.0.1:33306`（用户 `pinesql_app`，库 `pinesql_demo`），可用环境变量 `PINESQL_TEST_HOST / PORT / USER / PASSWORD / DB` 覆盖；实例不可用时该用例自动跳过，其余用例不依赖数据库。
-- 测试数据脚本见 `.test/seed.sql`；端到端脚本 `.test/e2e.mjs`（Playwright 驱动 Electron，覆盖连接、对象树、查询、取消、导出、主题、设置、重启持久化等 22 个步骤）与打包版冒烟脚本 `.test/e2e-packaged.mjs` 也保留在该目录中。
+| 产物 | 说明 |
+| --- | --- |
+| `release/PineSQL-Setup-1.0.0.exe` | NSIS 安装包（约 127 MB）：可选择安装目录，自动创建桌面与开始菜单快捷方式，卸载时保留个人数据 |
+| `release/win-unpacked/PineSQL.exe` | 免安装版，双击即可运行；整个 `win-unpacked` 目录可拷贝到任意位置 |
 
-### 打包说明
+打包前请确认已执行过 `npm install`（`electron`、`electron-builder` 都在开发依赖中）。几个要点：
 
-- 打包配置位于 `package.json` 的 `build` 字段（electron-builder 26，NSIS 目标，x64）。
-- `pack` / `pack:dir` 通过 `--config.electronDist=node_modules/electron/dist` 复用已安装的 Electron 分发包，离线也能打包；通过 `--config.win.signExecutable=false` 跳过代码签名，但仍会写入应用图标与版本元数据（`PineSQL 1.0.0`）。若日后有代码签名证书，移除该参数并配置 `CSC_LINK` / `CSC_KEY_PASSWORD` 即可。
-- 应用图标源文件为 `build/icon.ico`（16–256 px 共 7 个 BMP 帧）与 `build/icon.png`、`build/icon-512.png`。
+- 打包配置位于 `package.json` 的 `build` 字段（electron-builder 26，x64，NSIS 目标）。
+- `pack` / `pack:dir` 通过 `--config.electronDist=node_modules/electron/dist` 复用本地已安装的 Electron 分发包，打包时无需再次联网下载；通过 `--config.win.signExecutable=false` 跳过代码签名，但仍会写入应用图标与版本元数据（`PineSQL 1.0.0`）。若日后有代码签名证书，去掉该参数并配置 `CSC_LINK` / `CSC_KEY_PASSWORD` 即可。
+- 由于没有代码签名，自打包的程序首次运行时 Windows SmartScreen 可能提示「已保护你的电脑」，点击「更多信息 → 仍要运行」即可。
+- 应用图标源文件为 `build/icon.ico`（16–256 px 共 7 个 BMP 帧）与 `build/icon.png`、`build/icon-512.png`；更换图标后重新打包即可生效。
+
+## 开发与测试
+
+```bash
+npm run dev        # 开发模式：esbuild 监听渲染层改动 + 启动 Electron（开启 DevTools）
+npm start          # 生产构建渲染层并启动应用
+npm test           # 运行核心测试
+```
+
+- `npm test` 使用 Node 内置测试运行器，覆盖多语句 SQL 切分、光标语句定位、本地存储与密码加密、错误信息归一化、5 种导出格式，以及基于真实 MySQL 的集成用例（连接、认证失败、查询、多语句、结果截断、取消查询、元数据等）。
+- MySQL 集成用例默认连接 `127.0.0.1:33306`（用户 `pinesql_app`，库 `pinesql_demo`），可用环境变量 `PINESQL_TEST_HOST / PORT / USER / PASSWORD / DB` 覆盖；数据库不可用时该用例自动跳过，其余用例不依赖数据库。
+- `src/renderer/dist/app.js` 由 `npm run build` 生成；`release/` 由打包命令生成；`.test/` 存放本地测试脚本与临时数据。三者都不纳入版本控制。
 
 ## 数据存储与安全
 
@@ -127,8 +143,8 @@ npm run pack      # 生成 NSIS 安装包 release/PineSQL-Setup-1.0.0.exe
 ├─ test/core.test.js        Node 内置测试
 ├─ build/                   应用图标
 ├─ docs/screenshots/        界面截图
-├─ release/                 打包产物
-└─ .test/                   测试辅助脚本（seed.sql、端到端脚本等）
+├─ release/                 打包产物（本地生成，未提交）
+└─ .test/                   本地测试脚本与临时数据（未提交）
 ```
 
 ## 已知限制
@@ -137,4 +153,4 @@ npm run pack      # 生成 NSIS 安装包 release/PineSQL-Setup-1.0.0.exe
 - 同一个连接在同一时刻只能执行一条查询：其他标签页复用该连接时会被提示繁忙，需要等待或先取消
 - 结果展示上限可设为 100–20000 行；超过上限的行不会加载到界面（因此也不参与界面排序），但导出文件包含全部行
 - 暂未内置 SSH 隧道 / 跳板机代理
-- 未做代码签名，SmartScreen 可能提示未知发布者
+- 自行打包的程序未做代码签名，SmartScreen 可能提示未知发布者；仓库也不提供预编译安装包，需要按上文自行构建
