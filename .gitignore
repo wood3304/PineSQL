@@ -4,3 +4,4 @@ release/
 .workbuddy/
 src/renderer/dist/
 *.log
+*.miora
